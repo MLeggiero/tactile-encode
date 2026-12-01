@@ -250,15 +250,16 @@ hand.
   far less (FR3 5.9 vs 8.7 mm in 5 strikes; Vega U 0 vs 3.4 mm in 3). Adding the intrinsic muscles' knuckle torque
   brings the palm back but takes the middle-segment contact away again.
   The real hammer's searched grip (`hammer_kind="ycb"`, fingertip joints held at 0.6 rad) does not change this. In
-  its hold the four fingers' middle-segment skins read 0 N; over four strikes they stay at 0. Only the thumb's
-  middle segment loads (49 % of the time, up to 75 N), beside the palm and the fingertip pads. A deeper grip does not
-  bring them on either. A rubber sleeve on the handle, modelled by pushing the handle's contact slices out by 3 or
-  5 mm (27 to 33 or 37 mm deep), opens the middle joints (index 64 to 45 and 40 deg in the default wrap) while the
-  knuckles stay on their 90 deg stops. The index's middle segment then loads during strikes (42-58 % of the time),
-  the other three barely. In the searched grip a 3 mm sleeve changes nothing for them, and at 5-7 mm its thumb closes
-  into the sleeve and the hammer is thrown out (that grip would need its own search). The limit is the hand's
-  kinematics: WUJI's knuckles end at 90 deg, so a handle on the palm is wrapped by the proximal segments and the
-  fingertips, and the middle segments arch over it.
+  its hold the four fingers' middle-segment skins read 0 N, and over four strikes they stay at 0. The thumb's middle
+  segment does carry load (11 N in the hold, loaded in every frame of the strikes, up to 46 N), beside the palm and
+  the fingertip pads. A deeper grip does not bring the fingers' middle segments on either. A rubber sleeve on the
+  handle, modelled by pushing the handle's contact slices out by 3 or 5 mm (27 to 33 or 37 mm deep), opens the middle
+  joints (index 64 to 45 and 40 deg in the default wrap) while the knuckles stay on their 90 deg stops. The index's
+  middle segment then loads during strikes (47 % of the time at 3 mm, 25 % at 5 mm), the other three at most 1 %. In
+  the searched grip a 3 mm sleeve leaves them at 0; at 5-7 mm the thumb, closing on the bare handle's line, drives
+  into the sleeve and knocks the hammer 6-7 cm out of place (that grip would need its own search). The limit is the
+  hand's kinematics: WUJI's knuckles end at 90 deg, so a handle on the palm is wrapped by the proximal segments and
+  the fingertips, and the middle segments arch over it. (Measured with MuJoCo 3.14.0, `fast_config`, seed 0.)
 
 - **Driving the nail down onto a tabletop with a curved swing, the Vega U with WUJI hands strikes at
   ~1.1 m/s and drives ~1 mm per blow (10.2 mm in 10; 13.9 mm with self-locking drives).** A forward,
