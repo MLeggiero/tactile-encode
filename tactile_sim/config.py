@@ -552,7 +552,7 @@ class SensorsCfg:
     ts_drop_prob: float = 0.0  # probability a frame never reaches the host
     ts_code_bits: int = 8  # taxel map codes: 8 (U8) or 6 (U6)
     ts_mu: float = 255.0
-    ts_f_max: float = 30.0  # N, the top code
+    ts_f_max: float = 30.0  # N, the calibrated full scale: rev3's top code, the most a rev2 taxel reports
     ts_contact_mn: int = 50  # mN, a taxel at or above counts toward the patch's contact area
     joint_rate: float = 1000.0
     joint_latency: float = 0.0

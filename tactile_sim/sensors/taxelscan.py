@@ -7,7 +7,8 @@ Per board (one per patch by default, or one for the whole hand), every frame:
            t_taxel = settle + oversample / adc_rate (linear interpolation between physics steps)
         -> divider: x = gain_i * F / (F + f_half)  (a force-sensitive resistor against a fixed resistor)
         -> 12-bit SAR ADC: counts = round(x * 4095 + offset_i + noise), noise from the ENOB, /sqrt(oversample)
-        -> on-board calibration back to newtons with the nominal curve: F = f_half * x / (1 - x)
+        -> on-board calibration back to newtons with the nominal curve: F = f_half * x / (1 - x), reported up to
+           the calibrated full scale ts_f_max (rev3: its codec's top code)
         -> frame sent when the scan ends; visible to the host ts_latency later (USB full-speed polling)
 
 A sample's `t_sample` is the frame's start; each taxel was in fact sampled up to one scan length later. The
@@ -104,7 +105,9 @@ class TaxelScanSensor(RateLimitedSensor):
 
     def _emit_frame(self, t0: float, t_avail: float, f: np.ndarray) -> SensorSample | None:
         self.counts = self.adc(f)
-        v = self.calibrate(self.counts)
+        # reported up to the calibrated full scale: near the top count the curve is no guide (a taxel with a 6 % high
+        # gain reaches the top count at 83 N, which the curve reads as ~5 kN)
+        v = np.minimum(self.calibrate(self.counts), self.s.ts_f_max)
         s = SensorSample(t0, t_avail, v, self.seq)
         self.seq += 1
         self._latest = s

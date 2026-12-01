@@ -101,6 +101,23 @@ def test_adc_resolution_and_calibration():
     assert 0.02 < np.std(est) / 5.0 < 0.2  # the calibration residuals show as a per-taxel spread
 
 
+def test_a_saturated_taxel_reads_the_calibrated_full_scale():
+    # a taxel whose gain is 6 % high reaches the ADC's top count at 83 N; the nominal curve would read that ~5 kN
+    sen, feed, s = _sensor(ts_gain_mismatch=0.0, ts_offset_lsb=0.0, ts_enob=12.0, ts_bandwidth=3000.0)
+    sen.gain[:] = 1.06
+    feed["f"] = np.r_[np.full(16, 200.0), np.full(16, 10.0)]
+    t = 0.0
+    for _ in range(int(0.01 / 1.25e-4)):
+        t += 1.25e-4
+        sen.step(t)
+    v = sen.latest().value
+    assert sen.counts[:16].min() == sen.full  # the ADC is at its top count
+    assert np.all(v[:16] == pytest.approx(s.ts_f_max))
+    # below full scale the nominal curve still applies, with the uncorrected gain: f_half g F / (F + f_half - g F)
+    fh = s.ts_f_half
+    assert np.all(v[16:] == pytest.approx(fh * 1.06 * 10.0 / (10.0 + fh - 1.06 * 10.0), rel=5e-3))
+
+
 def test_one_board_for_the_hand_must_fit_the_frame():
     s = SensorsCfg()
     with pytest.raises(ValueError, match="longer than"):

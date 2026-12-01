@@ -67,7 +67,8 @@ learned layers (L2 reactive, L3 World-Action-Model / VLA planner) will train aga
   RP2350 board: a piezoresistive divider (counts ~ F / (F + 5 N)), the 12-bit SAR ADC at its rated
   500 ksps with ENOB 9.2, a sequential scan (a frame's taxels are sampled 3 us apart, so a 128-taxel frame
   spans 0.38 ms), per-taxel gain (5 %) and offset (2 LSB) residuals after calibration, the firmware's
-  counts-to-newtons curve, and 1 ms USB latency. One board per patch is the default; one board for all
+  counts-to-newtons curve (reported up to a 30 N full scale per taxel: near the top count the curve is no
+  guide), and 1 ms USB latency. One board per patch is the default; one board for all
   448 taxels at 1 kHz does not fit the ADC's rate once mux settling is counted (`ts_boards="hand"` raises).
 - **Control:** on the FR3, a 1 kHz Cartesian impedance law with a reference limiter, stiffness slew limit,
   payload compensation and 50 ms velocity gating after impact, and a momentum observer. On Vega, a host
@@ -196,8 +197,11 @@ blows. Sources, pinned and hash-verified (`tactile_sim/assets/REPLAY_MANIFEST.js
   motion capture with real hammers, including "use" sequences. The swings are in the air (there is no nail), so the
   loader takes each swing's deepest reach as its contact; the face is found from the object mesh. Unpack GRAB and
   point `$TACTILE_SIM_GRAB` at the folder holding `grab/` and `tools/`, then `--source grab --seq s1/hammer_use_1`.
-  It is the best other source found: real hammer motion at a usable rate. TACO (bimanual tool use, 30 Hz video
-  capture) may include hammering but is not yet checked.
+  It is the best other source found: real hammer motion at a usable rate.
+- **TACO** (CVPR 2024, CC BY 4.0, no sign-up) was checked and is not a better source. Its sequence list has 23
+  hammer sequences, "(hit, hammer, box)" x15, "(hit, hammer, toy)" x6 and "(hit, hammer, helmet)" x2 (and 17
+  screwdriver sequences), but no nail. Its tools are tracked by an optical motion-capture system at 30 Hz, so a face
+  at 1-2 m/s moves 3-7 cm between frames and a blow is not resolved. The whole set is 1.05 TB, mostly video.
 
 The motion is retargeted face-first, so that every recorded contact becomes a square blow on the nail head, not a
 touch on its side:
@@ -242,6 +246,16 @@ hand.
   of the knuckle's strength: the handle hangs 6 mm off the palm, the palm sheet reads nothing, and the blows drive
   far less (FR3 5.9 vs 8.7 mm in 5 strikes; Vega U 0 vs 3.4 mm in 3). Adding the intrinsic muscles' knuckle torque
   brings the palm back but takes the middle-segment contact away again.
+  The real hammer's searched grip (`hammer_kind="ycb"`, fingertip joints held at 0.6 rad) does not change this. In
+  its hold the four fingers' middle-segment skins read 0 N; over four strikes they stay at 0. Only the thumb's
+  middle segment loads (49 % of the time, up to 75 N), beside the palm and the fingertip pads. A deeper grip does not
+  bring them on either. A rubber sleeve on the handle, modelled by pushing the handle's contact slices out by 3 or
+  5 mm (27 to 33 or 37 mm deep), opens the middle joints (index 64 to 45 and 40 deg in the default wrap) while the
+  knuckles stay on their 90 deg stops. The index's middle segment then loads during strikes (42-58 % of the time),
+  the other three barely. In the searched grip a 3 mm sleeve changes nothing for them, and at 5-7 mm its thumb closes
+  into the sleeve and the hammer is thrown out (that grip would need its own search). The limit is the hand's
+  kinematics: WUJI's knuckles end at 90 deg, so a handle on the palm is wrapped by the proximal segments and the
+  fingertips, and the middle segments arch over it.
 
 - **Driving the nail down onto a tabletop with a curved swing, the Vega U with WUJI hands strikes at
   ~1.1 m/s and drives ~1 mm per blow (10.2 mm in 10; 13.9 mm with self-locking drives).** A forward,
