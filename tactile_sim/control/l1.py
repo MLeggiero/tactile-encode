@@ -66,17 +66,31 @@ class L1Controller:
         self.do_log = log
         self.log = L1Log()
 
-    def velocity_guard(self, qd: np.ndarray) -> np.ndarray:
+    def velocity_guard(self, qd: np.ndarray, inertia: np.ndarray | None = None) -> np.ndarray:
         """Joint damping that engages above `vel_guard_onset` of each joint's velocity limit and reaches the joint's
         torque limit at the velocity limit. Active after an impact and on hold only: a rebound flung back by the
         impedance must not overspeed a joint (the FR3 would stop with a reflex), while the swing keeps all of its
-        speed."""
+        speed.
+
+        The brake is shaped for the torque rate limit r. A joint of inertia m braked by tau slows at tau / m, so a
+        brake that eases off with the excess speed dv is asked to fall at tau dtau/d(dv) / m; faster than r and the
+        drives' torque lags it, and the leftover brake (ramping out at 1000 Nm/s) flings the joint the other way, past
+        its limit. The linear law k dv stays within c^2 r (c = `vel_guard_rate_margin`) up to dv1 = c^2 r m / k^2;
+        above that the brake follows tau = sqrt(c^2 r m (2 dv - dv1)), which meets it at dv1 and releases at exactly
+        c^2 r. `inertia` is each joint's own inertia (the diagonal of the joint-space inertia, with the payload);
+        without it the brake is linear."""
         sp = self.world.arm_spec
         on = self.cfg.controller.vel_guard_onset
         lim = np.asarray(sp.velocity)
-        over = np.abs(qd) - on * lim
+        over = np.maximum(np.abs(qd) - on * lim, 0.0)
         k = np.asarray(sp.torque) / ((1.0 - on) * lim)
-        return np.where(over > 0, -k * over * np.sign(qd), 0.0)
+        brake = k * over
+        rate = self.cfg.arm.torque_rate_limit
+        if rate > 0 and inertia is not None:
+            crm = self.cfg.controller.vel_guard_rate_margin ** 2 * rate * np.asarray(inertia)
+            dv1 = crm / k**2
+            brake = np.where(over > dv1, np.sqrt(crm * np.maximum(2.0 * over - dv1, 0.0)), brake)
+        return -np.sign(qd) * brake
 
     def reset(self) -> None:
         self.impedance.q_null = self.world.q_hover.copy() if self.world.q_hover is not None else self.impedance.q_null
@@ -154,7 +168,7 @@ class L1Controller:
             out = self.impedance.compute(s, cmd, xd_used, payload)
         tau_cmd = out.tau
         if cmd.mode in (Mode.POST, Mode.HOLD):
-            tau_cmd = tau_cmd + self.velocity_guard(s.qd)
+            tau_cmd = tau_cmd + self.velocity_guard(s.qd, np.diag(M_eff))
         rate = self.cfg.arm.torque_rate_limit
         if rate > 0:  # the FR3 rejects torque steps faster than 1000 Nm/s (libfranka rate limiter)
             tau_cmd = rate_limit(tau_cmd, w.data.ctrl[w.arm_act], rate, self.dt)

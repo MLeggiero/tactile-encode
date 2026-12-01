@@ -149,7 +149,10 @@ The swing is planned to fit: strike speed is capped at 80 % of what the joint ve
 the strike axis at the hover pose, swing acceleration at 60 % of what the joint torque limits can push
 there, and the swing peaks just before the nail and arrives braking. A 1000 Nm/s torque-rate limit needs
 ~170 ms to reverse a saturated joint, so a swing still accelerating at contact keeps driving the arm into
-the nail and the tool through the grasp. Each arm and hand has a hover pose (and strike direction) chosen for these
+the nail and the tool through the grasp. The same limit shapes the FR3's post-impact guard, which brakes any joint
+above 60 % of its velocity limit: a brake let go faster than the drives can ramp it out keeps pushing as it fades and
+flings the joint the other way, past its limit, so the brake eases off no faster than 1000 Nm/s allows
+(`control/l1.py`, `velocity_guard`). Each arm and hand has a hover pose (and strike direction) chosen for these
 caps. The strike may be a straight line with the tool's orientation held (the FR3) or a curve: an arc about a
 pivot behind the grip (Vega U: 0.6 m behind the face, the tool turning ~25 deg over a 0.20 m windup),
 which meets the nail square. The replay viewer draws the face's path for each swing.

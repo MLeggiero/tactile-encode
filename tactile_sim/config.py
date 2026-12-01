@@ -584,6 +584,8 @@ class ControllerCfg:
     osc_inertia: bool = True
     gate_duration: float = 0.050
     vel_guard_onset: float = 0.6  # post-impact / hold: joint damping above this fraction of the velocity limit
+    # ... its brake kept to this fraction of the largest the torque rate limit can ramp out in time (control.l1)
+    vel_guard_rate_margin: float = 0.8
     stale_timeout: float = 0.020
     observer_gain: float = 400.0
     impact_force_thresh: float = 30.0

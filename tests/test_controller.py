@@ -88,3 +88,33 @@ def test_torque_saturation(tb):
     w = tb.world
     tau = w.set_arm_torque(np.full(7, 1e4))
     assert np.allclose(tau, w.tau_limit)
+
+
+def test_velocity_guard_brakes_within_the_torque_rate_limit():
+    """The post-impact guard brakes a joint above its onset speed, and eases off no faster than the drives' torque
+    can follow: brake * dbrake/d(excess speed) <= c^2 r m, so the brake is gone when the excess is."""
+    from types import SimpleNamespace
+
+    from tactile_sim.config import ControllerCfg
+    from tactile_sim.control.l1 import L1Controller
+
+    lim, tau_max, m, rate = 2.62, 87.0, 1.0, 1000.0
+    c = ControllerCfg()
+    spec = SimpleNamespace(velocity=np.array([lim]), torque=np.array([tau_max]))
+    guard = SimpleNamespace(world=SimpleNamespace(arm_spec=spec),
+                            cfg=SimpleNamespace(controller=c, arm=SimpleNamespace(torque_rate_limit=rate)))
+    on = c.vel_guard_onset
+    qd = np.linspace(-lim, lim, 4001)
+    brake = np.array([L1Controller.velocity_guard(guard, np.array([v]), np.array([m]))[0] for v in qd])
+    assert np.all(brake[np.abs(qd) <= on * lim] == 0.0)
+    assert np.all(brake * qd <= 0.0)  # it only ever opposes the motion
+    dv = qd[qd > on * lim] - on * lim
+    b = -brake[qd > on * lim]
+    k = tau_max / ((1.0 - on) * lim)
+    assert b[0] == pytest.approx(k * dv[0], rel=1e-9)  # linear just past the onset
+    assert np.all(np.diff(b) > 0)  # and growing with the excess, without a jump
+    release = b[1:] * np.diff(b) / np.diff(dv)
+    assert release.max() <= c.vel_guard_rate_margin ** 2 * rate * m * 1.01
+    # without the joint's inertia it is the plain linear brake
+    lin = L1Controller.velocity_guard(guard, np.array([lim]))[0]
+    assert lin == pytest.approx(-tau_max)
